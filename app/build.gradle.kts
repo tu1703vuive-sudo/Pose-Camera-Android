@@ -1,3 +1,4 @@
+import java.io.File
 import java.net.URI
 import java.util.zip.ZipFile
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
@@ -17,15 +18,15 @@ val preparePoseModel by tasks.registering {
         val dest = modelFile.get().asFile
         dest.parentFile.mkdirs()
         val supplied = rootProject.file("model/pose_landmarker_lite.task")
-        val temp = java.io.File(dest.parentFile, "model.part")
+        val temp: File = File(dest.parentFile, "model.part")
         try {
             if (supplied.exists()) supplied.copyTo(temp, overwrite = true) else {
                 val connection = URI("https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task").toURL().openConnection()
                 connection.connectTimeout = 30000; connection.readTimeout = 90000
-                connection.getInputStream().use { src -> temp.outputStream().use { src.copyTo(it) } }
+                connection.getInputStream().use { src -> temp.outputStream().use { output -> src.copyTo(output) } }
             }
             check(temp.length() in 4_000_000L..10_000_000L) { "Invalid Lite model size" }
-            ZipFile(temp).use { check(it.size() > 0) }
+            ZipFile(temp).use { zip -> check(zip.size() > 0) }
             temp.copyTo(dest, overwrite = true)
         } finally { temp.delete() }
     }
